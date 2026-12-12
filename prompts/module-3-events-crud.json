@@ -1,0 +1,12 @@
+{
+  "module": 3,
+  "name": "events-crud",
+  "description": "Events CRUD (admin) and upcoming list",
+  "commits": [
+    "test(events): add failing CRUD and duplicate-code tests",
+    "feat(events): implement event CRUD with unique code rule",
+    "refactor(events): extract pagination and code uniqueness check"
+  ],
+  "timestamp": "2026-12-12T10:15:59Z",
+  "note": "Database not running - integration tests need database to pass"
+}
