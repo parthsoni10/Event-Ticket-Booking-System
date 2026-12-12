@@ -1,0 +1,12 @@
+{
+  "module": 4,
+  "name": "event-search",
+  "description": "Event search with combinable filters",
+  "commits": [
+    "test(search): add failing filter tests",
+    "feat(search): implement combinable event filters",
+    "refactor(search): extract buildEventFilter"
+  ],
+  "timestamp": "2026-12-12T10:45:43Z",
+  "note": "Search endpoint implemented in Module 3. Module 4 extracts pure filter function with unit tests."
+}
