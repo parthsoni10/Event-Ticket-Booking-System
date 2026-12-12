@@ -2,14 +2,16 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
 
-// Import routes (will be added in later modules)
-// const authRoutes = require('./modules/auth/auth.routes');
-// const eventsRoutes = require('./modules/events/events.routes');
-// const bookingsRoutes = require('./modules/bookings/bookings.routes');
+// Import routes
+const createAuthRoutes = require('./modules/auth/auth.routes');
+const UserRepository = require('./modules/auth/user.repository');
+const AuthService = require('./modules/auth/auth.service');
+const AuthController = require('./modules/auth/auth.controller');
 
 /**
  * Creates and configures the Express application
@@ -34,16 +36,36 @@ function createApp() {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
+  // Rate limiting for auth routes
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // limit each IP to 100 requests per windowMs
+    message: {
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many requests, please try again later'
+      }
+    },
+    standardHeaders: true,
+    legacyHeaders: false
+  });
+
   // Health check endpoint
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
   });
 
-  // Apply auth rate limiter to auth routes (when they exist)
-  // app.use('/api/auth', authLimiter);
+  // Initialize auth module
+  const userRepository = new UserRepository();
+  const authService = new AuthService(userRepository);
+  const authController = new AuthController(authService);
+  const authRoutes = createAuthRoutes(authController);
+
+  // Apply auth rate limiter to auth routes
+  app.use('/api/auth', authLimiter);
+  app.use('/api/auth', authRoutes);
 
   // API routes (will be added in later modules)
-  // app.use('/api/auth', authRoutes);
   // app.use('/api/events', eventsRoutes);
   // app.use('/api/bookings', bookingsRoutes);
 
