@@ -1,0 +1,12 @@
+{
+  "module": 0,
+  "name": "foundation",
+  "description": "Repository and tooling foundation",
+  "commits": [
+    "chore: initialise repository, docker-compose and project skeleton",
+    "test(health): add failing health and 404 tests",
+    "feat(app): add health route and error middleware",
+    "refactor(app): split app and server"
+  ],
+  "timestamp": "2026-12-12T08:21:20Z"
+}
