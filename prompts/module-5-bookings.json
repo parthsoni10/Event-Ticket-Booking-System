@@ -1,0 +1,12 @@
+{
+  "module": 5,
+  "name": "bookings",
+  "description": "Bookings, cancellation and seats - core business logic",
+  "commits": [
+    "test(bookings): add failing booking, cancellation and seat tests",
+    "feat(bookings): implement booking, cancellation with seat management",
+    "refactor(bookings): extract pure functions and inject repositories"
+  ],
+  "timestamp": "2026-12-12T11:00:27Z",
+  "note": "Core business logic with atomic transactions, price snapshots, concurrency control"
+}
