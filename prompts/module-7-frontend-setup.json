@@ -1,0 +1,11 @@
+{
+  "module": 7,
+  "name": "frontend-setup",
+  "description": "Frontend setup with Vite, React, Tailwind, Auth, and pages",
+  "commits": [
+    "test(frontend): add failing component and integration tests",
+    "feat(frontend): implement Vite+React+Tailwind scaffold with auth and pages",
+    "refactor(frontend): extract reusable UI components and API client"
+  ],
+  "timestamp": "2026-12-12T12:27:27Z"
+}
