@@ -1,0 +1,12 @@
+{
+  "module": 1,
+  "name": "database-schema",
+  "description": "Database schema and test-DB harness",
+  "commits": [
+    "test(db): add failing constraint tests",
+    "feat(db): add Prisma schema, migrations and seed",
+    "refactor(test): add testDb helper and factories"
+  ],
+  "timestamp": "2026-12-12T08:21:20Z",
+  "note": "Database not running - migrations need to be applied when Docker is available"
+}
