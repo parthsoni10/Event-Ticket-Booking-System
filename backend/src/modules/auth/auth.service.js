@@ -40,7 +40,8 @@ class AuthService {
     const token = generateToken(user);
 
     // Return user without password hash
-    const { passwordHash: _, ...userWithoutPassword } = user;
+    const userWithoutPassword = { ...user };
+    delete userWithoutPassword.passwordHash;
     return { user: userWithoutPassword, token };
   }
 
@@ -68,7 +69,8 @@ class AuthService {
     const token = generateToken(user);
 
     // Return user without password hash
-    const { passwordHash: _, ...userWithoutPassword } = user;
+    const userWithoutPassword = { ...user };
+    delete userWithoutPassword.passwordHash;
     return { user: userWithoutPassword, token };
   }
 }

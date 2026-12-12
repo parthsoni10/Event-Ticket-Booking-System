@@ -1,15 +1,13 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
-const { getTestDb, truncateTables, closeTestDb } = require('../setup/testDb');
+const { truncateTables, closeTestDb } = require('../setup/testDb');
 const { createUser } = require('../setup/factories');
 
 describe('Authentication', () => {
   let app;
-  let db;
 
   beforeAll(async () => {
     app = createApp();
-    db = getTestDb();
   });
 
   afterAll(async () => {

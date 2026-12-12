@@ -1,5 +1,4 @@
 const asyncHandler = require('../../utils/asyncHandler');
-const { BadRequestError } = require('../../errors/AppError');
 
 /**
  * Authentication controller

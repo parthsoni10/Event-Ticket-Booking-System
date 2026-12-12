@@ -125,23 +125,27 @@ describe('AuthService', () => {
     });
 
     test('should return same error message for wrong password and unknown email', async () => {
+      let wrongPasswordMessage;
       try {
         await authService.login({
           email: 'john@example.com',
           password: 'wrongpassword'
         });
       } catch (error) {
-        const wrongPasswordMessage = error.message;
-        
-        try {
-          await authService.login({
-            email: 'unknown@example.com',
-            password: 'password123'
-          });
-        } catch (error2) {
-          expect(error2.message).toBe(wrongPasswordMessage);
-        }
+        wrongPasswordMessage = error.message;
       }
+      
+      let unknownEmailMessage;
+      try {
+        await authService.login({
+          email: 'unknown@example.com',
+          password: 'password123'
+        });
+      } catch (error) {
+        unknownEmailMessage = error.message;
+      }
+      
+      expect(wrongPasswordMessage).toBe(unknownEmailMessage);
     });
   });
 });
