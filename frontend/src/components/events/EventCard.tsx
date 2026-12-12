@@ -1,5 +1,5 @@
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './Card';
-import { Button } from './Button';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { format } from 'date-fns';
 import { CalendarIcon, MapPinIcon, CurrencyDollarIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 

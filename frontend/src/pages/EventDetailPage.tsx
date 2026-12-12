@@ -9,8 +9,8 @@ import {
   ArrowLeftIcon,
   XCircleIcon
 } from '@heroicons/react/24/outline';
-import { Button } from '../components/ui/Button';
-import { api } from '../api/client';
+import { Button } from '@/components/ui/Button';
+import { api } from '@/api/client';
 import toast from 'react-hot-toast';
 
 // Error response type

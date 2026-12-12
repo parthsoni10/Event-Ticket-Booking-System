@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
-import { Input, Select } from '../components/ui/Input';
-import { CardHeader, CardTitle, CardFooter } from '../components/ui/Card';
-import { api } from '../api/client';
+import { Button } from '@/components/ui/Button';
+import { Input, Select } from '@/components/ui/Input';
+import { CardHeader, CardTitle, CardFooter } from '@/components/ui/Card';
+import { api } from '@/api/client';
 import toast from 'react-hot-toast';
 
 const eventFormSchema = z.object({
