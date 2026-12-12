@@ -1,6 +1,7 @@
 const { toCents } = require('../../utils/money');
 const { ConflictError, NotFoundError, BadRequestError } = require('../../errors/AppError');
 const { now } = require('../../utils/clock');
+const { buildEventFilter } = require('./events.filters');
 
 /**
  * Events service with business logic
@@ -77,40 +78,21 @@ class EventsService {
    * @returns {Promise<Object>} Paginated filtered events
    */
   async searchEvents(query) {
-    const { page = 1, limit = 10, q, venue, category, dateFrom, dateTo, minPrice, maxPrice } = query;
+    const { page = 1, limit = 10 } = query;
     const skip = (page - 1) * limit;
 
     // Validate date range
-    if (dateFrom && dateTo && new Date(dateFrom) > new Date(dateTo)) {
+    if (query.dateFrom && query.dateTo && new Date(query.dateFrom) > new Date(query.dateTo)) {
       throw new BadRequestError('dateFrom must be before dateTo');
     }
 
     // Validate price range
-    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice) {
       throw new BadRequestError('minPrice must be less than or equal to maxPrice');
     }
 
-    const where = {};
-
-    if (q) {
-      where.name = { contains: q, mode: 'insensitive' };
-    }
-    if (venue) {
-      where.venue = { contains: venue, mode: 'insensitive' };
-    }
-    if (category) {
-      where.category = category;
-    }
-    if (dateFrom || dateTo) {
-      where.startsAt = {};
-      if (dateFrom) where.startsAt.gte = new Date(dateFrom);
-      if (dateTo) where.startsAt.lte = new Date(dateTo);
-    }
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      where.priceCents = {};
-      if (minPrice !== undefined) where.priceCents.gte = toCents(minPrice);
-      if (maxPrice !== undefined) where.priceCents.lte = toCents(maxPrice);
-    }
+    // Use pure filter function
+    const where = buildEventFilter(query);
 
     const { events, total } = await this.eventsRepository.findMany({
       where,
