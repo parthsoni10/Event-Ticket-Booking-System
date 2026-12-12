@@ -27,7 +27,8 @@ module.exports = async function globalSetup() {
     });
     console.log('Test database migrations applied');
   } catch (error) {
-    console.error('Failed to apply test database migrations:', error.message);
-    throw error;
+    console.warn('Could not apply test database migrations (database may not be running):', error.message);
+    console.warn('Tests will run but may fail with connection errors');
+    // Don't throw - let tests run and fail naturally
   }
 };
