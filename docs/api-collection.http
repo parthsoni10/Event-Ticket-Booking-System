@@ -1,0 +1,139 @@
+# Event Ticket Booking System - API Collection
+# Import this file into Postman or use with REST Client extension in VS Code
+
+@baseUrl = http://localhost:3000
+@token = 
+
+### Health Check
+GET {{baseUrl}}/api/health
+
+### Authentication
+
+#### Register User
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+#### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+### Events (Requires Authentication)
+
+@authHeader = Authorization: Bearer {{token}}
+
+#### Create Event (Admin only)
+POST {{baseUrl}}/api/events
+Content-Type: application/json
+{{authHeader}}
+
+{
+  "code": "EVT001",
+  "name": "Rock Concert 2025",
+  "venue": "Madison Square Garden",
+  "category": "CONCERT",
+  "startsAt": "2025-06-15T20:00:00Z",
+  "price": 99.99,
+  "totalSeats": 500
+}
+
+#### Get Upcoming Events
+GET {{baseUrl}}/api/events?page=1&limit=10
+{{authHeader}}
+
+#### Search Events
+GET {{baseUrl}}/api/events/search?q=rock&venue=garden&category=CONCERT&dateFrom=2025-06-01&dateTo=2025-07-01&minPrice=50&maxPrice=200&page=1&limit=10
+{{authHeader}}
+
+#### Get Event by ID
+GET {{baseUrl}}/api/events/{{eventId}}
+{{authHeader}}
+
+#### Update Event (Admin only)
+PUT {{baseUrl}}/api/events/{{eventId}}
+Content-Type: application/json
+{{authHeader}}
+
+{
+  "name": "Updated Event Name",
+  "price": 129.99
+}
+
+#### Delete Event (Admin only)
+DELETE {{baseUrl}}/api/events/{{eventId}}
+{{authHeader}}
+
+#### Add Seats to Event (Admin only)
+POST {{baseUrl}}/api/events/{{eventId}}/add-seats
+Content-Type: application/json
+{{authHeader}}
+
+{
+  "seats": 50
+}
+
+#### Book Tickets
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Content-Type: application/json
+{{authHeader}}
+
+{
+  "tickets": 2
+}
+
+### Bookings (Requires Authentication)
+
+#### Get My Bookings
+GET {{baseUrl}}/api/bookings/me?page=1&limit=10
+{{authHeader}}
+
+#### Cancel Booking
+POST {{baseUrl}}/api/bookings/{{bookingId}}/cancel
+{{authHeader}}
+
+### Admin Setup
+# Default admin credentials (from seed):
+# Email: admin@example.com
+# Password: admin123
+
+### Example Usage Flow:
+
+1. Register a new user:
+   POST /api/auth/register
+   -> Save the returned token
+
+2. Login as admin:
+   POST /api/auth/login with admin@example.com / admin123
+   -> Save the returned admin token
+
+3. Create events as admin:
+   POST /api/events with admin token
+
+4. Login as regular user:
+   POST /api/auth/login with user credentials
+   -> Save the returned user token
+
+5. Browse events:
+   GET /api/events with user token
+
+6. Search events:
+   GET /api/events/search with filters
+
+7. Book tickets:
+   POST /api/events/{eventId}/book with user token
+
+8. View my bookings:
+   GET /api/bookings/me with user token
+
+9. Cancel booking:
+   POST /api/bookings/{bookingId}/cancel with user token

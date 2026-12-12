@@ -34,9 +34,9 @@ describe('404 Handler', () => {
     expect(response.body.error).toHaveProperty('message');
   });
 
-  test('POST /api/unknown returns 404 with uniform error shape', async () => {
+  test('POST /unknown returns 404 with uniform error shape', async () => {
     const response = await request(app)
-      .post('/api/unknown')
+      .post('/unknown')
       .send({})
       .expect(404);
 

@@ -20,7 +20,7 @@ function validate(schema, source = 'body') {
           field: err.path.join('.'),
           message: err.message
         }));
-        next(new BadRequestError('Validation failed', { details }));
+        next(new BadRequestError('Validation failed', details));
       } else {
         next(error);
       }

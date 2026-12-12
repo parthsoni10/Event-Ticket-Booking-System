@@ -9,6 +9,26 @@ const { ZodError } = require('zod');
  * @param {Function} next - Express next function
  */
 function errorHandler(err, req, res, _next) {
+  // Handle body-parser JSON syntax errors
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      error: {
+        code: 'BAD_REQUEST',
+        message: 'Invalid JSON format'
+      }
+    });
+  }
+
+  // Handle body-parser oversized payload errors
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body too large'
+      }
+    });
+  }
+
   // Handle Zod validation errors
   if (err instanceof ZodError) {
     const details = err.errors.map(e => ({
@@ -76,11 +96,15 @@ function errorHandler(err, req, res, _next) {
 
   // Handle AppError (our custom errors)
   if (err instanceof AppError) {
+    const hasDetails = err.details && (
+      (Array.isArray(err.details) && err.details.length > 0) ||
+      (typeof err.details === 'object' && Object.keys(err.details).length > 0)
+    );
     return res.status(err.statusCode).json({
       error: {
         code: err.code,
         message: err.message,
-        ...(Object.keys(err.details).length > 0 && { details: err.details })
+        ...(hasDetails && { details: err.details })
       }
     });
   }
