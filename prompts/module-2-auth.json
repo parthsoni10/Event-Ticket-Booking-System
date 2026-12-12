@@ -1,0 +1,12 @@
+{
+  "module": 2,
+  "name": "auth",
+  "description": "Authentication module",
+  "commits": [
+    "test(auth): add failing register, login and guard tests",
+    "feat(auth): implement registration, login and JWT middleware",
+    "refactor(auth): inject repository and add auth rate limit"
+  ],
+  "timestamp": "2026-12-12T08:21:20Z",
+  "note": "Database not running - integration tests need database to pass"
+}
