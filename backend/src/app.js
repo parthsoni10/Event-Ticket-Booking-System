@@ -10,12 +10,16 @@ const notFound = require('./middleware/notFound');
 // Import routes
 const createAuthRoutes = require('./modules/auth/auth.routes');
 const createEventsRoutes = require('./modules/events/events.routes');
+const createBookingsRoutes = require('./modules/bookings/bookings.routes');
 const UserRepository = require('./modules/auth/user.repository');
 const AuthService = require('./modules/auth/auth.service');
 const AuthController = require('./modules/auth/auth.controller');
 const EventsRepository = require('./modules/events/events.repository');
 const EventsService = require('./modules/events/events.service');
 const EventsController = require('./modules/events/events.controller');
+const BookingsRepository = require('./modules/bookings/bookings.repository');
+const BookingsService = require('./modules/bookings/bookings.service');
+const BookingsController = require('./modules/bookings/bookings.controller');
 
 /**
  * Creates and configures the Express application
@@ -77,8 +81,13 @@ function createApp() {
 
   app.use('/api/events', eventsRoutes);
 
-  // API routes (will be added in later modules)
-  // app.use('/api/bookings', bookingsRoutes);
+  // Initialize bookings module
+  const bookingsRepository = new BookingsRepository();
+  const bookingsService = new BookingsService(bookingsRepository, eventsRepository);
+  const bookingsController = new BookingsController(bookingsService);
+  const bookingsRoutes = createBookingsRoutes(bookingsController);
+
+  app.use('/api', bookingsRoutes);
 
   // 404 handler
   app.use(notFound);
