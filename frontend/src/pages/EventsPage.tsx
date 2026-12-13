@@ -35,6 +35,7 @@ export function EventsPage() {
     dateTo: searchParams.get('dateTo') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
+    includePast: false,
     page: parseInt(searchParams.get('page') || '1', 10) || 1,
     limit: 10,
   });
@@ -70,7 +71,7 @@ export function EventsPage() {
   const syncUrlParams = (nextFilters: typeof filters) => {
     const params = new URLSearchParams();
     Object.entries(nextFilters).forEach(([key, value]) => {
-      if (value !== '' && value !== null && value !== undefined && key !== 'limit') {
+      if (value !== '' && value !== null && value !== undefined && key !== 'limit' && key !== 'includePast') {
         params.set(key, String(value));
       }
     });
@@ -101,6 +102,7 @@ export function EventsPage() {
       dateTo: '',
       minPrice: '',
       maxPrice: '',
+      includePast: false,
       page: 1,
       limit: 10,
     };

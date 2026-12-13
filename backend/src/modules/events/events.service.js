@@ -92,6 +92,12 @@ class EventsService {
 
     // Use pure filter function
     const where = buildEventFilter(query);
+    if (query.includePast === false) {
+      where.startsAt = {
+        ...(where.startsAt || {}),
+        gte: now()
+      };
+    }
 
     const { events, total } = await this.eventsRepository.findMany({
       where,

@@ -22,12 +22,18 @@ Cypress.Commands.add('register', (name: string, email: string, password: string)
   cy.url().should('include', '/events');
 });
 
+Cypress.Commands.add('logout', () => {
+  cy.clearLocalStorage();
+  cy.clearCookies();
+});
+
 /* eslint-disable @typescript-eslint/no-namespace */
 declare global {
   namespace Cypress {
     interface Chainable {
       login(email: string, password: string): Chainable<void>;
       register(name: string, email: string, password: string): Chainable<void>;
+      logout(): Chainable<void>;
     }
   }
 }
