@@ -150,13 +150,33 @@ const createMockBookingsRepository = (mockEventsRepository) => ({
     return booking;
   }),
   
-  cancelBooking: jest.fn(async function(id, userId) {
+  // Mirrors BookingsRepository.createWithSeatReservation (one transaction in production)
+  createWithSeatReservation: jest.fn(async function({ userId, eventId, tickets, ticketPriceCents }) {
+    const event = mockEventsRepository.events.get(eventId);
+    if (!event || event.seatsAvailable < tickets) return null;
+    event.seatsAvailable -= tickets;
+    const booking = {
+      id: `booking-${this.nextId++}`,
+      userId,
+      eventId,
+      tickets,
+      ticketPriceCents,
+      totalPriceCents: ticketPriceCents * tickets,
+      status: 'CONFIRMED',
+      bookedAt: new Date(),
+      cancelledAt: null
+    };
+    this.bookings.set(booking.id, booking);
+    return booking;
+  }),
+
+  // Mirrors BookingsRepository.cancelWithSeatReturn (one transaction in production)
+  cancelWithSeatReturn: jest.fn(async function(id, userId) {
     const booking = this.bookings.get(id);
-    if (!booking) return null;
-    if (booking.userId !== userId) return null;
-    if (booking.status !== 'CONFIRMED') return null;
+    if (!booking || booking.userId !== userId || booking.status !== 'CONFIRMED') return null;
     booking.status = 'CANCELLED';
     booking.cancelledAt = new Date();
+    mockEventsRepository.events.get(booking.eventId).seatsAvailable += booking.tickets;
     return booking;
   })
 });
@@ -255,7 +275,7 @@ describe('BookingsService', () => {
     });
 
     test('should reject when seats change between check and update (concurrency)', async () => {
-      mockEventsRepository.bookSeats.mockResolvedValueOnce(null);
+      mockBookingsRepository.createWithSeatReservation.mockResolvedValueOnce(null);
       
       await expect(
         bookingsService.bookTickets(userId, event.id, 1)

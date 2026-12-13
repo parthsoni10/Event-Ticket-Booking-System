@@ -13,60 +13,45 @@ class BookingsService {
   }
 
   /**
-   * Books tickets for an event
-   * Uses transaction for atomicity
+   * Books tickets for an event.
+   * Rule checks run first; the seat reservation and booking insert then happen
+   * atomically inside the repository (one database transaction).
    * @param {string} userId - User ID
    * @param {string} eventId - Event ID
    * @param {number} tickets - Number of tickets
    * @returns {Promise<Object>} Created booking
+   * @throws {NotFoundError|ConflictError|BadRequestError}
    */
   async bookTickets(userId, eventId, tickets) {
-    // This will be implemented using Prisma transaction in the actual implementation
-    // For now, the controller will call the repository methods
-    // The actual transaction logic is in the repository's bookSeats method
-    
     const event = await this.eventsRepository.findById(eventId);
     if (!event) {
       throw new NotFoundError('Event not found');
     }
 
-    // Check event not started
     if (event.startsAt <= now()) {
       throw new ConflictError('Event has already started');
     }
 
-    // Validate ticket count
     if (!Number.isInteger(tickets) || tickets < 1) {
       throw new BadRequestError('Tickets must be a positive integer');
     }
 
-    // Check availability
     if (tickets > event.seatsAvailable) {
       throw new ConflictError('Not enough seats available');
     }
 
-    // Atomic booking - will return null if not enough seats
-    const updatedEvent = await this.eventsRepository.bookSeats(eventId, tickets);
-    if (!updatedEvent) {
+    // Authoritative check: the conditional update inside the transaction decides,
+    // because seats may have been taken since the read above.
+    const booking = await this.bookingsRepository.createWithSeatReservation({
+      userId,
+      eventId,
+      tickets,
+      ticketPriceCents: event.priceCents
+    });
+    if (!booking) {
       throw new ConflictError('Not enough seats available');
     }
-
-    // Create booking with price snapshot (compensate seats if creation fails)
-    try {
-      const booking = await this.bookingsRepository.create({
-        userId,
-        eventId,
-        tickets,
-        ticketPriceCents: event.priceCents,
-        totalPriceCents: event.priceCents * tickets,
-        status: 'CONFIRMED'
-      });
-
-      return booking;
-    } catch (error) {
-      await this.eventsRepository.returnSeats(eventId, tickets);
-      throw error;
-    }
+    return booking;
   }
 
   /**
@@ -107,14 +92,11 @@ class BookingsService {
       throw new ConflictError('Cannot cancel booking for event that has already started');
     }
 
-    // Cancel booking (atomic conditional update)
-    const cancelledBooking = await this.bookingsRepository.cancelBooking(bookingId, userId);
+    // Status change and seat return happen together in one transaction
+    const cancelledBooking = await this.bookingsRepository.cancelWithSeatReturn(bookingId, userId);
     if (!cancelledBooking) {
       throw new ConflictError('Booking cannot be cancelled');
     }
-
-    // Return seats to event
-    await this.eventsRepository.returnSeats(booking.eventId, booking.tickets);
 
     return cancelledBooking;
   }
