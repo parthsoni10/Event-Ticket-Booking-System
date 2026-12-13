@@ -342,10 +342,10 @@ Run on **2026-12-13** with **Node v24.15.0** and **PostgreSQL 16**. Raw command 
 
 | Suite | Command | Result |
 | :--- | :--- | :--- |
-| **Backend (Jest + Supertest, real PostgreSQL)** | `cd backend && npm test -- --coverage` | **10 suites / 104 tests passed** (`87.87%` lines, `87.34%` statements, `81.48%` functions, `69.28%` branches; global 85% branch/function threshold in `jest.config.js` not met) — output: [`docs/test-report/backend.txt`](docs/test-report/backend.txt) |
+| **Backend (Jest + Supertest, real PostgreSQL)** | `cd backend && npm run test:coverage` | **12 suites / 124 tests passed** (`98.54%` lines, `98.2%` statements, `98.19%` functions, `88.48%` branches — all `85%` thresholds met) — output: [`docs/test-report/backend.txt`](docs/test-report/backend.txt) |
 | **Backend Lint** | `cd backend && npm run lint` | Passed (`0` errors) |
 | **Frontend Build** | `cd frontend && npm run build` | `tsc && vite build` passed (`0` TypeScript errors) |
-| **Frontend (Vitest)** | `cd frontend && npx vitest run --coverage` | **6 suites / 52 tests passed** (`30.51%` lines overall across all frontend files; `97.9%–100%` on tested UI components; global 80% threshold in `vite.config.ts` not met without page-level unit tests) — output: [`docs/test-report/frontend.txt`](docs/test-report/frontend.txt) |
+| **Frontend (Vitest)** | `cd frontend && npx vitest run --coverage` | **14 suites / 76 tests passed** (`95.51%` lines, `95.51%` statements, `86%` branches, `81.81%` functions — all `80%` thresholds met) — output: [`docs/test-report/frontend.txt`](docs/test-report/frontend.txt) |
 | **Frontend Lint** | `cd frontend && npm run lint` | Passed (`0` errors, `0` warnings) |
 | **E2E (Cypress)** | `cd frontend && npm run e2e` | 5 E2E specs defined (`auth`, `events`, `event-detail`, `bookings`, `admin`); not executed in this local run |
 
@@ -371,7 +371,7 @@ Run on **2026-12-13** with **Node v24.15.0** and **PostgreSQL 16**. Raw command 
 
 **Transparency notes**
 - Earlier Kilo Code module commits in git history did not include `Co-authored-by` trailers even though AI assisted; later commits and this review flag that transparently.
-- [`prompts/`](prompts/) contains the module summaries exported during the Kilo Code phase (`module-0-foundation.json` through `module-8-frontend-tests.json` and `module-12-e2e-tests-deployment.json`; modules 9–11 were consolidated into modules 8 and 12) alongside [`prompts/antigravity-session-prompts.json`](prompts/antigravity-session-prompts.json) and [`prompts/README.md`](prompts/README.md) documenting the Antigravity debugging, UI redesign, and concurrency-hardening prompts.
+- [`prompts/`](prompts/) contains the Kilo Code module exports (`module-0-foundation.json` through `module-8-frontend-tests.json` and `module-12-e2e-tests-deployment.json`; raw Kilo Code chat logs were not preserved on disk prior to this session), the sanitized raw Antigravity conversation transcript ([`prompts/antigravity-raw-transcript.jsonl`](prompts/antigravity-raw-transcript.jsonl) with `.env` secrets and local machine paths redacted), [`prompts/antigravity-session-prompts.json`](prompts/antigravity-session-prompts.json), and [`prompts/README.md`](prompts/README.md).
 
 ---
 
