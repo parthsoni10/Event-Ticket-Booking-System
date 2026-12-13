@@ -12,7 +12,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Prisma](https://img.shields.io/badge/Prisma-5.10-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
 
-[Features](#-features) • [Architecture](#-architecture) • [Database Schema](#-database-schema) • [Quick Start](#-quick-start) • [API Reference](#-api-reference) • [Testing](#-testing) • [Deployment](#-deployment)
+[Features](#-features) • [Architecture](#-architecture) • [Database Schema](#-database-schema) • [Quick Start](#-quick-start) • [API Reference](#-api-reference) • [Test Report](#-test-report) • [My AI Usage](#-my-ai-usage) • [Deployment](#-deployment)
 
 </div>
 
@@ -113,9 +113,9 @@ Incubyte_2/
 │   ├── index.html
 │   ├── tailwind.config.js
 │   └── vite.config.ts
-└── docs/
-    ├── api-collection.http                # REST Client / Postman request examples
-    └── test-report/TEST_REPORT.md
+├── prompts/                               # Exported Antigravity AI session prompts
+├── .gitignore
+└── README.md
 ```
 
 </details>
@@ -305,16 +305,39 @@ All failed requests return a consistent error format:
 
 ---
 
-## 🧪 Testing
+## 📸 Screenshots & UI Walkthrough
 
-| Layer | Command | Coverage & Scope |
+| Screen | Route | Highlights |
 | :--- | :--- | :--- |
-| **Backend Tests** | `cd backend && npm test` | **9 Jest suites / 102 tests** (Auth, Events, Filters, Bookings, DB Constraints, Error Handling, Full API Integration) |
+| **Login & Register** | `/login`, `/register` | Split-panel frosted-glass auth cards with sample event pass preview and password visibility toggle |
+| **Browse Events** | `/events` | Category poster cards, floating tear-off calendar chips, quick category pills, and expandable search filters |
+| **Event Detail & Checkout** | `/events/:id` | Event venue/date cards, seat progress bar, and sticky frosted-glass ticket quantity checkout |
+| **My Bookings** | `/bookings` | Ticket-stub layout with date stubs, status filter tabs (`All`, `Confirmed`, `Cancelled`), and one-click cancel |
+| **Admin Console** | `/admin/events`, `/admin/events/new`, `/admin/events/:id/edit` | Full event CRUD, **Add Seats** modal, and visibility across upcoming and past events |
+
+---
+
+## 🧪 Test Report
+
+| Layer | Command | Verified Results |
+| :--- | :--- | :--- |
+| **Backend Tests** | `cd backend && npm test` | **9 Jest suites / 102 tests passing** (Auth, Events, Filters, Bookings, DB Constraints, Error Handling, API Integration) |
 | **Backend Lint** | `cd backend && npm run lint` | ESLint across `src/` and `tests/` (`0` errors) |
-| **Frontend Build** | `cd frontend && npm run build` | Strict TypeScript (`tsc`) + Vite production bundle |
-| **Frontend Tests** | `cd frontend && npm test -- --run` | **6 Vitest suites / 52 tests** (UI primitives, EventCard, Layout, EventsPage) |
-| **Frontend Lint** | `cd frontend && npm run lint` | ESLint with `--max-warnings 0` |
-| **E2E Tests** | `cd frontend && npm run e2e` | Cypress specs in `frontend/cypress/e2e/` |
+| **Frontend Build** | `cd frontend && npm run build` | Strict TypeScript (`tsc`) + Vite production bundle passing |
+| **Frontend Tests** | `cd frontend && npm test -- --run` | **6 Vitest suites / 52 tests passing** (Button, Input/Select/Textarea, Card, EventCard, Layout, EventsPage) |
+| **Frontend Lint** | `cd frontend && npm run lint` | ESLint with `--max-warnings 0` (`0` errors, `0` warnings) |
+| **E2E Specs** | `cd frontend && npm run e2e` | 5 Cypress E2E spec files (`auth`, `events`, `event-detail`, `bookings`, `admin`) |
+
+---
+
+## 🤖 My AI Usage
+
+This project was developed with assistance from Antigravity AI across the following activities:
+
+- **TDD Scaffolding & Module Implementation:** Structured module-by-module following Red-Green-Refactor cycles (session exports preserved in [`prompts/`](prompts)).
+- **Debugging & Hardening:** Identified and fixed request validation mismatches (`validate` source bindings), search filter edge cases, booking creation/cancellation atomicity, PostgreSQL check constraints, and React Router future flags.
+- **UI/UX Refinement:** Designed and implemented the frosted-glass navigation, editorial event cards, ticket-stub booking wallet, and responsive layouts.
+- **Documentation:** Authored architecture diagrams, API documentation, and setup instructions in this README.
 
 ---
 
