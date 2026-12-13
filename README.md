@@ -12,7 +12,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Prisma](https://img.shields.io/badge/Prisma-5.10-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
 
-[Features](#-features) • [Architecture](#-architecture) • [Database Schema](#-database-schema) • [Quick Start](#-quick-start) • [API Reference](#-api-reference) • [Test Report](#-test-report) • [My AI Usage](#-my-ai-usage) • [Deployment](#-deployment)
+[Features](#-features) • [Architecture](#-architecture) • [Concurrency Control](#-concurrency-control--seat-safety) • [Database Schema](#-database-schema) • [Quick Start](#-quick-start) • [API Reference](#-api-reference) • [Test Report](#-test-report) • [My AI Usage](#-my-ai-usage) • [Deployment](#-deployment)
 
 </div>
 
@@ -119,6 +119,18 @@ Incubyte_2/
 ```
 
 </details>
+
+---
+
+## 🔒 Concurrency Control & Seat Safety
+
+Concurrent requests for limited seats or simultaneous booking cancellations are guarded across three layers:
+
+| Layer | Mechanism | File Reference |
+| :--- | :--- | :--- |
+| **1. Atomic Conditional Seat Decrement** | `bookSeats(id, tickets)` executes a single conditional `UPDATE` (`WHERE id = :id AND seatsAvailable >= :tickets`). PostgreSQL locks the `Event` row during the update; if another request claims the seats first, Prisma throws `P2025`, which returns `null` and triggers `409 Conflict` (`"Not enough seats available"`). | [`events.repository.js`](backend/src/modules/events/events.repository.js), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
+| **2. Atomic Conditional Cancellation** | `cancelBooking(id, userId)` updates only when `status = 'CONFIRMED'` and ownership matches (`WHERE id = :id AND userId = :userId AND status = 'CONFIRMED'`). Duplicate concurrent cancel calls hit `P2025` and return `409 Conflict`, preventing double seat refunds. | [`bookings.repository.js`](backend/src/modules/bookings/bookings.repository.js), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
+| **3. PostgreSQL `CHECK` Constraints & Compensation** | Database constraints enforce `"seatsAvailable" >= 0`, `"totalSeats" > 0`, and `"tickets" > 0`. If booking row creation fails after `bookSeats` succeeds, `bookTickets` compensates by calling `returnSeats`. | [`migration.sql`](backend/prisma/migrations/20261213000000_add_seat_constraints/migration.sql), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
 
 ---
 
