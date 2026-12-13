@@ -132,5 +132,8 @@ describe('Layout', () => {
     const buttons = screen.getAllByRole('button', { name: '' });
     expect(buttons.length).toBeGreaterThanOrEqual(1);
     expect(buttons[0]).not.toBeEmptyDOMElement();
+
+    fireEvent.click(buttons[0]);
+    expect(screen.getAllByRole('link', { name: 'Events' }).length).toBeGreaterThanOrEqual(2);
   });
 });

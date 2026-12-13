@@ -15,12 +15,16 @@ vi.mock('@/api/client', () => ({
 }));
 
 // Mock react-hot-toast
-vi.mock('react-hot-toast', () => ({
-  toast: {
+vi.mock('react-hot-toast', () => {
+  const toastMock = {
     success: vi.fn(),
     error: vi.fn(),
-  },
-}));
+  };
+  return {
+    default: toastMock,
+    toast: toastMock,
+  };
+});
 
 const mockSearchEvents = vi.mocked(api.searchEvents);
 const mockBookTickets = vi.mocked(api.bookTickets);
@@ -195,6 +199,65 @@ describe('EventsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Clear All Filters')).toBeInTheDocument();
+    });
+  });
+
+  it('books tickets, clicks category pills, updates advanced inputs, and paginates', async () => {
+    mockSearchEvents.mockResolvedValue({
+      data: [
+        {
+          id: 'evt-10',
+          code: 'EVT010',
+          name: 'Symphony Live',
+          venue: 'Carnegie Hall',
+          category: 'CONCERT' as const,
+          startsAt: '2027-06-15T20:00:00Z',
+          price: 80,
+          seatsAvailable: 20,
+          totalSeats: 100,
+        },
+      ],
+      pagination: { page: 1, limit: 10, total: 15, totalPages: 2, hasNext: true, hasPrev: false },
+    });
+
+    render(<EventsPage />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText('Symphony Live')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concert' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Book Tickets' }));
+
+    await waitFor(() => {
+      expect(mockBookTickets).toHaveBeenCalledWith('evt-10', 1);
+    });
+
+    fireEvent.click(screen.getByText('Show Advanced Filters'));
+    fireEvent.change(screen.getByLabelText('Venue'), { target: { value: 'Hall' } });
+    fireEvent.change(screen.getByLabelText('Date From'), { target: { value: '2027-01-01' } });
+    fireEvent.change(screen.getByLabelText('Date To'), { target: { value: '2027-12-31' } });
+    fireEvent.change(screen.getByLabelText('Min Price ($)'), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Max Price ($)'), { target: { value: '200' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => {
+      expect(mockSearchEvents).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+    });
+
+    fireEvent.click(screen.getByText('Clear All Filters'));
+    await waitFor(() => {
+      expect(mockSearchEvents).toHaveBeenCalledWith(expect.objectContaining({ q: '', page: 1 }));
+    });
+  });
+
+  it('shows error state and retries loading', async () => {
+    mockSearchEvents.mockRejectedValueOnce(new Error('API down'));
+
+    render(<EventsPage />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText('Unable to load events')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => {
+      expect(mockSearchEvents).toHaveBeenCalledTimes(2);
     });
   });
 });

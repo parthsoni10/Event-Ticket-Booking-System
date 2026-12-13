@@ -87,4 +87,15 @@ describe('EventCard', () => {
     const categoryBadge = screen.getByText('CONCERT');
     expect(categoryBadge).toBeInTheDocument();
   });
+
+  it('calls onSelect when card or detail button is clicked', () => {
+    const mockOnSelect = vi.fn();
+    render(<EventCard event={mockEvent} onBook={mockOnBook} onSelect={mockOnSelect} />);
+
+    fireEvent.click(screen.getByTitle('View event details'));
+    expect(mockOnSelect).toHaveBeenCalledWith('evt-1');
+
+    fireEvent.click(screen.getByText('Rock Concert'));
+    expect(mockOnSelect).toHaveBeenCalledTimes(2);
+  });
 });

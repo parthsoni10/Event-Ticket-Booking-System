@@ -145,6 +145,12 @@ describe('Events & Bookings API Integration', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
     expect(allEvents.body.data).toHaveLength(1);
+
+    const searchUpcomingOnly = await request(app)
+      .get('/api/events/search?includePast=false')
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200);
+    expect(searchUpcomingOnly.body.data).toHaveLength(0);
   });
 
   test('user can book tickets, view GET /api/bookings/me, and cancel booking', async () => {
