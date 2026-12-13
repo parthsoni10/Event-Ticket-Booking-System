@@ -2,6 +2,7 @@
   "module": 4,
   "name": "event-search",
   "description": "Event search with combinable filters",
+  "prompt": "Implement combinable event search on GET /api/events/search (registering /search before /:id) supporting case-insensitive name (q) and venue filters, exact category matching, dateFrom/dateTo ranges, minPrice/maxPrice bounds, and pagination. Write unit tests first for dateFrom <= dateTo and minPrice <= maxPrice validation, then extract a pure buildEventFilter helper.",
   "commits": [
     "test(search): add failing filter tests",
     "feat(search): implement combinable event filters",

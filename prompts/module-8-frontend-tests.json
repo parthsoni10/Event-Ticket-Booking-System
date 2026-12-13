@@ -2,6 +2,7 @@
   "module": 8,
   "name": "frontend-tests",
   "description": "Frontend component and integration tests",
+  "prompt": "Add comprehensive Vitest + React Testing Library unit and integration test suites covering Button, Input/Textarea/Select, Card, EventCard (availability badges, sold-out state, booking callback), Layout (user/admin navigation, sign-out, mobile menu), and EventsPage (loading, event rendering, empty state, name search, category filter, advanced filter toggle, and clear filters).",
   "commits": [
     "test(frontend): add component and integration tests",
     "feat(frontend): implement Vite+React+Tailwind with tests",

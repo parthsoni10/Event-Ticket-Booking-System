@@ -2,6 +2,7 @@
   "module": 5,
   "name": "bookings",
   "description": "Bookings, cancellation and seats - core business logic",
+  "prompt": "Implement ticket booking, user booking history, and cancellation with seat safety following TDD. Write failing unit tests covering event existence (404), started-event rejection (409), positive integer ticket validation (400), seat availability and concurrency guards (409), price snapshot persistence (ticketPriceCents and totalPriceCents), owner-only cancellation (403), double-cancel prevention (409), and seat restoration; then implement BookingsRepository, BookingsService, BookingsController, and routes.",
   "commits": [
     "test(bookings): add failing booking, cancellation and seat tests",
     "feat(bookings): implement booking, cancellation with seat management",

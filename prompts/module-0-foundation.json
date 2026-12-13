@@ -2,6 +2,7 @@
   "module": 0,
   "name": "foundation",
   "description": "Repository and tooling foundation",
+  "prompt": "Initialize the Event Ticket Booking System repository with separate backend (Node.js 20, Express, ESLint, Prettier, Jest) and frontend (Vite, React 18, Tailwind CSS) workspaces. Configure environment validation, structured AppError classes, notFound and global errorHandler middleware, and write failing health-check and 404 tests before implementing GET /api/health and splitting app.js from server.js.",
   "commits": [
     "chore: initialise repository, docker-compose and project skeleton",
     "test(health): add failing health and 404 tests",

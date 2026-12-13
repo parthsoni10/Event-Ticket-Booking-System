@@ -2,6 +2,7 @@
   "module": 3,
   "name": "events-crud",
   "description": "Events CRUD (admin) and upcoming list",
+  "prompt": "Build the protected Events module with admin-only CRUD and paginated upcoming listings. Write failing unit tests for uppercase event code normalization, duplicate code 409 rejection, integer-cent price conversion, upcoming-only sorting, blocking seat updates via PUT /api/events/:id, and preventing deletion (409) when confirmed bookings exist; then implement EventsRepository, EventsService, EventsController, mappers, and routes.",
   "commits": [
     "test(events): add failing CRUD and duplicate-code tests",
     "feat(events): implement event CRUD with unique code rule",

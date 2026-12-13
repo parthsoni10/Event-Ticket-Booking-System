@@ -2,6 +2,7 @@
   "module": 7,
   "name": "frontend-setup",
   "description": "Frontend setup with Vite, React, Tailwind, Auth, and pages",
+  "prompt": "Build the React + Vite + Tailwind CSS frontend application wired to the backend API. Implement the Axios API client with JWT bearer and 401 interceptors, AuthContext, ProtectedRoute (including adminOnly guard), Layout navigation, reusable UI primitives (Button, Card, Input, Select, Textarea), Login/Register forms with Zod + React Hook Form, EventsPage with search/filters, EventDetailPage with quantity booking, MyBookingsPage, and AdminEventsPage/AdminEventFormPage.",
   "commits": [
     "test(frontend): add failing component and integration tests",
     "feat(frontend): implement Vite+React+Tailwind scaffold with auth and pages",

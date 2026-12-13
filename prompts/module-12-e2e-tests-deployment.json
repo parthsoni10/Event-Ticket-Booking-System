@@ -2,6 +2,7 @@
   "module": 12,
   "name": "e2e-tests-deployment",
   "description": "E2E tests, screenshots, test report, CI/CD, Docker, and deployment",
+  "prompt": "Create Cypress end-to-end test specs covering authentication, event browsing/filtering, event detail ticket booking, my bookings/cancellation, and admin event CRUD + add-seats flows, along with a GitHub Actions CI/CD workflow running backend Jest tests against PostgreSQL, frontend Vitest tests, linting, and E2E verification.",
   "commits": [
     "test(e2e): add failing Cypress E2E tests",
     "feat(e2e): implement Cypress E2E tests, CI/CD, Docker, and deployment",

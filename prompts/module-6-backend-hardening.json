@@ -2,6 +2,7 @@
   "module": 6,
   "name": "backend-hardening",
   "description": "Backend hardening - error handling, swagger docs, API collection",
+  "prompt": "Harden the Express API against malformed JSON (400), oversized request payloads above 100kb (413), Prisma constraint errors (P2002/P2003/P2004), and JWT errors, ensuring every error returns the uniform { error: { code, message, details? } } envelope. Add OpenAPI/Swagger documentation at /api/docs and an HTTP API collection alongside failing API error-handling tests.",
   "commits": [
     "test(hardening): add failing error handling and swagger tests",
     "feat(hardening): add error handling, swagger docs, and API collection",

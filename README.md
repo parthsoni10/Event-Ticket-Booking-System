@@ -59,14 +59,16 @@ sequenceDiagram
     User->>FE: Select quantity & click Book Tickets
     FE->>API: POST /api/events/:id/book { tickets }
     API->>DB: Verify event exists & has not started
-    API->>DB: Atomic conditional update (seatsAvailable >= tickets)
-    alt Insufficient seats
-        DB-->>API: P2025 (0 rows matched)
-        API-->>FE: 409 Conflict ("Not enough seats available")
-    else Seats reserved
-        API->>DB: Create CONFIRMED booking with price snapshot
-        API-->>FE: 201 Created (Booking + Event summary)
-        FE-->>User: Toast confirmation & updated seat count
+    rect rgb(239, 246, 255)
+        Note over API,DB: Single Prisma $transaction (createWithSeatReservation)
+        API->>DB: Conditional updateMany (seatsAvailable >= tickets)
+        alt Insufficient seats (count === 0)
+            API-->>FE: 409 Conflict ("Not enough seats available")
+        else Seats reserved (count === 1)
+            API->>DB: Insert CONFIRMED booking with price snapshot
+            API-->>FE: 201 Created (Booking + Event summary)
+            FE-->>User: Toast confirmation & updated seat count
+        end
     end
 ```
 
@@ -74,7 +76,7 @@ sequenceDiagram
 <summary><strong>📁 Project Directory Structure (click to expand)</strong></summary>
 
 ```text
-Incubyte_2/
+Event-Ticket-Booking-System/
 ├── .github/workflows/
 │   └── ci-cd.yml                          # GitHub Actions CI pipeline (Jest, Vitest, Cypress)
 ├── backend/
@@ -88,15 +90,18 @@ Incubyte_2/
 │   │   ├── middleware/                    # authenticate, authorizeAdmin, validate, errorHandler
 │   │   ├── modules/
 │   │   │   ├── auth/                      # Register & login routes, schemas, service, repo
-│   │   │   ├── bookings/                  # Book tickets, list my bookings, cancel booking
+│   │   │   ├── bookings/                  # Transactional booking, my bookings, transactional cancel
 │   │   │   └── events/                    # Event CRUD, search filters, mapper, add-seats
 │   │   ├── utils/                         # asyncHandler, clock, jwt, money, pagination, password
 │   │   ├── app.js                         # Express app setup (no-store API caching, Swagger)
 │   │   └── server.js                      # HTTP server & graceful shutdown
 │   └── tests/
-│       ├── integration/                   # Supertest API & DB constraint suites
+│       ├── integration/                   # API, DB constraints, and real-DB concurrency tests
 │       ├── setup/                         # Test DB lifecycle, factories, Jest setup
 │       └── unit/                          # Auth, Events, Filters, Bookings service tests
+├── docs/
+│   ├── screenshots/                       # Captured UI screenshots (01-login .. 07-past-event)
+│   └── test-report/                       # Raw Jest & Vitest coverage logs
 ├── frontend/
 │   ├── cypress/                           # E2E specs (auth, events, detail, bookings, admin)
 │   ├── src/
@@ -113,7 +118,7 @@ Incubyte_2/
 │   ├── index.html
 │   ├── tailwind.config.js
 │   └── vite.config.ts
-├── prompts/                               # Exported Antigravity AI session prompts
+├── prompts/                               # Kilo Code module exports + Antigravity session log
 ├── .gitignore
 └── README.md
 ```
@@ -124,13 +129,13 @@ Incubyte_2/
 
 ## 🔒 Concurrency Control & Seat Safety
 
-Concurrent requests for limited seats or simultaneous booking cancellations are guarded across three layers:
+Booking reserves seats and inserts the booking inside **one database transaction**. Cancellation changes the status (only if still `CONFIRMED` and owned by the caller) and returns the seats inside **one database transaction**. Both behaviours are verified against real PostgreSQL in [`bookings.concurrency.test.js`](backend/tests/integration/bookings.concurrency.test.js).
 
 | Layer | Mechanism | File Reference |
 | :--- | :--- | :--- |
-| **1. Atomic Conditional Seat Decrement** | `bookSeats(id, tickets)` executes a single conditional `UPDATE` (`WHERE id = :id AND seatsAvailable >= :tickets`). PostgreSQL locks the `Event` row during the update; if another request claims the seats first, Prisma throws `P2025`, which returns `null` and triggers `409 Conflict` (`"Not enough seats available"`). | [`events.repository.js`](backend/src/modules/events/events.repository.js), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
-| **2. Atomic Conditional Cancellation** | `cancelBooking(id, userId)` updates only when `status = 'CONFIRMED'` and ownership matches (`WHERE id = :id AND userId = :userId AND status = 'CONFIRMED'`). Duplicate concurrent cancel calls hit `P2025` and return `409 Conflict`, preventing double seat refunds. | [`bookings.repository.js`](backend/src/modules/bookings/bookings.repository.js), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
-| **3. PostgreSQL `CHECK` Constraints & Compensation** | Database constraints enforce `"seatsAvailable" >= 0`, `"totalSeats" > 0`, and `"tickets" > 0`. If booking row creation fails after `bookSeats` succeeds, `bookTickets` compensates by calling `returnSeats`. | [`migration.sql`](backend/prisma/migrations/20261213000000_add_seat_constraints/migration.sql), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
+| **1. Transactional Seat Reservation** | `createWithSeatReservation()` runs `tx.event.updateMany` (`WHERE id = :id AND seatsAvailable >= :tickets`) and `tx.booking.create` inside a single `prisma.$transaction`. If `count === 0`, `null` is returned and `BookingsService.bookTickets` throws `409 Conflict`; if the insert fails, the seat decrement rolls back automatically. | [`bookings.repository.js`](backend/src/modules/bookings/bookings.repository.js), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
+| **2. Transactional Cancellation** | `cancelWithSeatReturn()` runs `tx.booking.updateMany` (`WHERE id = :id AND userId = :userId AND status = 'CONFIRMED'`) and increments `seatsAvailable` inside a single `prisma.$transaction`. Duplicate concurrent cancel calls see `count === 0` and return `409 Conflict`, ensuring seats are returned only once. | [`bookings.repository.js`](backend/src/modules/bookings/bookings.repository.js), [`bookings.service.js`](backend/src/modules/bookings/bookings.service.js) |
+| **3. PostgreSQL `CHECK` Constraints** | Database constraints enforce `"seatsAvailable" >= 0`, `"totalSeats" > 0`, and `"tickets" > 0` as a hard invariant at the PostgreSQL layer. | [`migration.sql`](backend/prisma/migrations/20261213000000_add_seat_constraints/migration.sql) |
 
 ---
 
@@ -317,39 +322,56 @@ All failed requests return a consistent error format:
 
 ---
 
-## 📸 Screenshots & UI Walkthrough
+## 📸 Screenshots
 
-| Screen | Route | Highlights |
-| :--- | :--- | :--- |
-| **Login & Register** | `/login`, `/register` | Split-panel frosted-glass auth cards with sample event pass preview and password visibility toggle |
-| **Browse Events** | `/events` | Category poster cards, floating tear-off calendar chips, quick category pills, and expandable search filters |
-| **Event Detail & Checkout** | `/events/:id` | Event venue/date cards, seat progress bar, and sticky frosted-glass ticket quantity checkout |
-| **My Bookings** | `/bookings` | Ticket-stub layout with date stubs, status filter tabs (`All`, `Confirmed`, `Cancelled`), and one-click cancel |
-| **Admin Console** | `/admin/events`, `/admin/events/new`, `/admin/events/:id/edit` | Full event CRUD, **Add Seats** modal, and visibility across upcoming and past events |
+| Screen | Screenshot |
+| :--- | :--- |
+| **Sign In** | ![Login](docs/screenshots/01-login.jpg) |
+| **Browse Events** | ![Browse Events](docs/screenshots/02-events.jpg) |
+| **Advanced Search Filters** | ![Advanced Filters](docs/screenshots/03-events-filters.jpg) |
+| **Event Detail & Checkout** | ![Event Detail](docs/screenshots/04-event-detail.jpg) |
+| **Booking Confirmation** | ![Booking Confirmed](docs/screenshots/05-booking-confirmed.jpg) |
+| **My Bookings Wallet** | ![My Bookings](docs/screenshots/06-my-bookings.jpg) |
+| **Past Event Booking Guard** | ![Past Event Guard](docs/screenshots/07-past-event.jpg) |
 
 ---
 
 ## 🧪 Test Report
 
-| Layer | Command | Verified Results |
+Run on **2026-12-13** with **Node v24.15.0** and **PostgreSQL 16**. Raw command outputs are saved in [`docs/test-report/`](docs/test-report/).
+
+| Suite | Command | Result |
 | :--- | :--- | :--- |
-| **Backend Tests** | `cd backend && npm test` | **9 Jest suites / 102 tests passing** (Auth, Events, Filters, Bookings, DB Constraints, Error Handling, API Integration) |
-| **Backend Lint** | `cd backend && npm run lint` | ESLint across `src/` and `tests/` (`0` errors) |
-| **Frontend Build** | `cd frontend && npm run build` | Strict TypeScript (`tsc`) + Vite production bundle passing |
-| **Frontend Tests** | `cd frontend && npm test -- --run` | **6 Vitest suites / 52 tests passing** (Button, Input/Select/Textarea, Card, EventCard, Layout, EventsPage) |
-| **Frontend Lint** | `cd frontend && npm run lint` | ESLint with `--max-warnings 0` (`0` errors, `0` warnings) |
-| **E2E Specs** | `cd frontend && npm run e2e` | 5 Cypress E2E spec files (`auth`, `events`, `event-detail`, `bookings`, `admin`) |
+| **Backend (Jest + Supertest, real PostgreSQL)** | `cd backend && npm test -- --coverage` | **10 suites / 104 tests passed** (`87.87%` lines, `87.34%` statements, `81.48%` functions, `69.28%` branches; global 85% branch/function threshold in `jest.config.js` not met) — output: [`docs/test-report/backend.txt`](docs/test-report/backend.txt) |
+| **Backend Lint** | `cd backend && npm run lint` | Passed (`0` errors) |
+| **Frontend Build** | `cd frontend && npm run build` | `tsc && vite build` passed (`0` TypeScript errors) |
+| **Frontend (Vitest)** | `cd frontend && npx vitest run --coverage` | **6 suites / 52 tests passed** (`30.51%` lines overall across all frontend files; `97.9%–100%` on tested UI components; global 80% threshold in `vite.config.ts` not met without page-level unit tests) — output: [`docs/test-report/frontend.txt`](docs/test-report/frontend.txt) |
+| **Frontend Lint** | `cd frontend && npm run lint` | Passed (`0` errors, `0` warnings) |
+| **E2E (Cypress)** | `cd frontend && npm run e2e` | 5 E2E specs defined (`auth`, `events`, `event-detail`, `bookings`, `admin`); not executed in this local run |
 
 ---
 
 ## 🤖 My AI Usage
 
-This project was developed with assistance from Antigravity AI across the following activities:
+**Tools:** **Kilo Code** (used during the initial module-by-module build across Modules 0–8 and 12) and **Antigravity** (Google's agentic IDE, used for end-to-end debugging, single-transaction concurrency hardening, UI redesign, and documentation).
 
-- **TDD Scaffolding & Module Implementation:** Structured module-by-module following Red-Green-Refactor cycles (session exports preserved in [`prompts/`](prompts)).
-- **Debugging & Hardening:** Identified and fixed request validation mismatches (`validate` source bindings), search filter edge cases, booking creation/cancellation atomicity, PostgreSQL check constraints, and React Router future flags.
-- **UI/UX Refinement:** Designed and implemented the frosted-glass navigation, editorial event cards, ticket-stub booking wallet, and responsive layouts.
-- **Documentation:** Authored architecture diagrams, API documentation, and setup instructions in this README.
+**How I used AI**
+- **Planning & Initial Build (Kilo Code, Modules 0–8 & 12):** Followed a module-by-module implementation plan with Red-Green-Refactor steps to scaffold the Express layered backend (`routes -> controllers -> services -> repositories -> Prisma`), PostgreSQL schema, React + Tailwind pages, and initial unit/integration/E2E test suites.
+- **Debugging & Hardening (Antigravity):** Diagnosed and fixed `validate()` middleware source mismatches (`body` vs `query`/`params`) that caused `400 Bad Request` on `GET /api/bookings/me`, event edits, and deletes; fixed empty query-parameter price filtering (`maxPrice: ''` converting to `0`); wired `POST /api/events/:id/book` through `BookingsController.bookTickets`; populated edit-event form fields; added React Router v7 future flags; and eliminated `304` stale-cache responses on `/api`.
+- **Concurrency Control:** Replaced the initial two-step booking/cancellation calls + manual compensation with single-transaction methods (`createWithSeatReservation` and `cancelWithSeatReturn` using `prisma.$transaction` and conditional `updateMany`), backed by real PostgreSQL concurrency tests in `backend/tests/integration/bookings.concurrency.test.js`.
+- **UI Redesign & Documentation:** Redesigned the frontend into a frosted-glass editorial layout (`EventBook`) and drafted architecture diagrams, API tables, and setup docs, which I verified against the live running app and screenshots.
+
+**What I wrote or decided myself**
+- Chose integer cents storage (`priceCents`, `ticketPriceCents`, `totalPriceCents`) and immutable booking price snapshots, `409 Conflict` when deleting events with confirmed bookings, strict `USER` role enforcement on public registration, and replacing the initial AI-looking dashboard layout with a human-crafted frosted-glass ticketing UI and removing unnecessary Docker/Nginx overhead for local/managed deployment.
+
+**Reflection**
+- *What worked:* AI accelerated repetitive CRUD scaffolding, test boilerplate, and full-stack refactoring once guided by clear architecture boundaries and real browser testing.
+- *What went wrong:* Running the app end-to-end exposed bugs that mocked unit tests missed—specifically validation wrapper mismatches on route `query`/`params`, empty filter strings collapsing `maxPrice` to `0`, a blank edit form, and a two-step booking/seat update that originally lacked a single database transaction until replaced with `createWithSeatReservation` / `cancelWithSeatReturn` and tested concurrently against PostgreSQL.
+- *What I would do differently:* Run the full app and real-DB integration tests after every module instead of relying on mocked unit tests, and ensure consistent `Co-authored-by` trailers from the very first commit.
+
+**Transparency notes**
+- Earlier Kilo Code module commits in git history did not include `Co-authored-by` trailers even though AI assisted; later commits and this review flag that transparently.
+- [`prompts/`](prompts/) contains the module summaries exported during the Kilo Code phase (`module-0-foundation.json` through `module-8-frontend-tests.json` and `module-12-e2e-tests-deployment.json`; modules 9–11 were consolidated into modules 8 and 12) alongside [`prompts/antigravity-session-prompts.json`](prompts/antigravity-session-prompts.json) and [`prompts/README.md`](prompts/README.md) documenting the Antigravity debugging, UI redesign, and concurrency-hardening prompts.
 
 ---
 

@@ -2,6 +2,7 @@
   "module": 1,
   "name": "database-schema",
   "description": "Database schema and test-DB harness",
+  "prompt": "Define the PostgreSQL Prisma schema (User, Event, Booking models with Role, Category, and BookingStatus enums, indexes on startsAt, category, userId, and eventId) and add database constraint integration tests first (duplicate email, duplicate event code, negative seatsAvailable). Implement Prisma migrations, seed script for the default ADMIN account and sample events, and extract testDb truncation helpers and data factories.",
   "commits": [
     "test(db): add failing constraint tests",
     "feat(db): add Prisma schema, migrations and seed",

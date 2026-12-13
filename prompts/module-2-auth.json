@@ -2,6 +2,7 @@
   "module": 2,
   "name": "auth",
   "description": "Authentication module",
+  "prompt": "Implement JWT-based authentication with USER and ADMIN roles following TDD. Write unit and integration tests for POST /api/auth/register (password hashing, 409 on duplicate email, forcing role=USER regardless of body) and POST /api/auth/login (uniform 401 message for invalid credentials), then implement Zod validation schemas, UserRepository, AuthService, AuthController, authenticate/authorizeAdmin middleware, and auth rate limiting.",
   "commits": [
     "test(auth): add failing register, login and guard tests",
     "feat(auth): implement registration, login and JWT middleware",
