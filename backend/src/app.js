@@ -30,6 +30,13 @@ const BookingsController = require('./modules/bookings/bookings.controller');
 function createApp() {
   const app = express();
 
+  // Disable ETags and browser caching for live API responses (prevents 304 stale seat counts)
+  app.set('etag', false);
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
   // Security middleware
   app.use(helmet());
 
@@ -78,21 +85,19 @@ function createApp() {
   app.use('/api/auth', authLimiter);
   app.use('/api/auth', authRoutes);
 
-  // Initialize events module
+  // Initialize events & bookings modules
   const eventsRepository = new EventsRepository();
+  const bookingsRepository = new BookingsRepository();
   const eventsService = new EventsService(eventsRepository);
+  const bookingsService = new BookingsService(bookingsRepository, eventsRepository);
   const eventsController = new EventsController(eventsService);
-  const eventsRoutes = createEventsRoutes(eventsController);
+  const bookingsController = new BookingsController(bookingsService);
 
+  const eventsRoutes = createEventsRoutes(eventsController, bookingsController);
   app.use('/api/events', eventsRoutes);
 
-  // Initialize bookings module
-  const bookingsRepository = new BookingsRepository();
-  const bookingsService = new BookingsService(bookingsRepository, eventsRepository);
-  const bookingsController = new BookingsController(bookingsService);
   const bookingsRoutes = createBookingsRoutes(bookingsController);
-
-  app.use('/api', bookingsRoutes);
+  app.use('/api/bookings', bookingsRoutes);
 
   // 404 handler
   app.use(notFound);

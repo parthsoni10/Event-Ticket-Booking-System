@@ -56,14 +56,13 @@ class EventsService {
    * @returns {Promise<Object>} Paginated events
    */
   async getUpcomingEvents(params = {}) {
-    const { page = 1, limit = 10 } = params;
+    const { page = 1, limit = 10, includePast = false } = params;
     const skip = (page - 1) * limit;
 
     const nowDate = now();
+    const where = includePast ? {} : { startsAt: { gte: nowDate } };
     const { events, total } = await this.eventsRepository.findMany({
-      where: {
-        startsAt: { gte: nowDate }
-      },
+      where,
       orderBy: { startsAt: 'asc' },
       skip,
       take: limit

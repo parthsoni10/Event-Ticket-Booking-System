@@ -13,10 +13,24 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: vi.fn(),
 }));
 
+const baseAuth = {
+  token: 'test-token',
+  isLoading: false,
+  login: vi.fn(),
+  register: vi.fn(),
+  isAuthenticated: true,
+};
+
+const routerFuture = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+};
+
 describe('Layout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseAuth.mockReturnValue({
+      ...baseAuth,
       user: { id: '1', name: 'Test User', email: 'test@example.com', role: 'USER' },
       isAdmin: false,
       logout: vi.fn(),
@@ -25,7 +39,7 @@ describe('Layout', () => {
 
   it('renders sidebar with navigation', () => {
     render(
-      <BrowserRouter>
+      <BrowserRouter future={routerFuture}>
         <AuthProvider>
           <Layout />
         </AuthProvider>
@@ -39,7 +53,7 @@ describe('Layout', () => {
 
   it('shows user info in sidebar', () => {
     render(
-      <BrowserRouter>
+      <BrowserRouter future={routerFuture}>
         <AuthProvider>
           <Layout />
         </AuthProvider>
@@ -53,13 +67,14 @@ describe('Layout', () => {
   it('calls logout when sign out clicked', () => {
     const mockLogout = vi.fn();
     mockUseAuth.mockReturnValue({
+      ...baseAuth,
       user: { id: '1', name: 'Test', email: 'test@example.com', role: 'USER' },
       isAdmin: false,
       logout: mockLogout,
     });
 
     render(
-      <BrowserRouter>
+      <BrowserRouter future={routerFuture}>
         <AuthProvider>
           <Layout />
         </AuthProvider>
@@ -72,13 +87,14 @@ describe('Layout', () => {
 
   it('shows admin navigation for admin users', () => {
     mockUseAuth.mockReturnValue({
+      ...baseAuth,
       user: { id: '1', name: 'Admin', email: 'admin@example.com', role: 'ADMIN' },
       isAdmin: true,
       logout: vi.fn(),
     });
 
     render(
-      <BrowserRouter>
+      <BrowserRouter future={routerFuture}>
         <AuthProvider>
           <Layout />
         </AuthProvider>
@@ -90,7 +106,7 @@ describe('Layout', () => {
 
   it('renders outlet for child routes', () => {
     render(
-      <BrowserRouter>
+      <BrowserRouter future={routerFuture}>
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Layout />}>
@@ -106,19 +122,15 @@ describe('Layout', () => {
 
   it('shows mobile menu button', () => {
     render(
-      <BrowserRouter>
+      <BrowserRouter future={routerFuture}>
         <AuthProvider>
           <Layout />
         </AuthProvider>
       </BrowserRouter>
     );
 
-    // Mobile menu button should exist - there are two buttons with no name (close sidebar and open sidebar)
-    // The one we want is the one with the hamburger icon (Bars3Icon) in the fixed top-right div
     const buttons = screen.getAllByRole('button', { name: '' });
     expect(buttons.length).toBeGreaterThanOrEqual(1);
-    // At least one button should have the hamburger icon
-    const hasHamburger = buttons.some(btn => btn.querySelector('svg'));
-    expect(hasHamburger).toBe(true);
+    expect(buttons[0]).not.toBeEmptyDOMElement();
   });
 });

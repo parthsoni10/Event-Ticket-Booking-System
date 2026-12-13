@@ -22,6 +22,7 @@ Cypress.Commands.add('register', (name: string, email: string, password: string)
   cy.url().should('include', '/events');
 });
 
+/* eslint-disable @typescript-eslint/no-namespace */
 declare global {
   namespace Cypress {
     interface Chainable {

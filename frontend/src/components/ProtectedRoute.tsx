@@ -12,8 +12,11 @@ export function ProtectedRoute({ children, adminOnly = false }: ProtectedRoutePr
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="animate-spin rounded-full h-11 w-11 border-2 border-primary-200 border-t-primary-600" />
+          <p className="text-sm font-medium text-slate-500">Loading your experience...</p>
+        </div>
       </div>
     );
   }

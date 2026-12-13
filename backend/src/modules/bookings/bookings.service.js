@@ -51,17 +51,22 @@ class BookingsService {
       throw new ConflictError('Not enough seats available');
     }
 
-    // Create booking with price snapshot
-    const booking = await this.bookingsRepository.create({
-      userId,
-      eventId,
-      tickets,
-      ticketPriceCents: event.priceCents,
-      totalPriceCents: event.priceCents * tickets,
-      status: 'CONFIRMED'
-    });
+    // Create booking with price snapshot (compensate seats if creation fails)
+    try {
+      const booking = await this.bookingsRepository.create({
+        userId,
+        eventId,
+        tickets,
+        ticketPriceCents: event.priceCents,
+        totalPriceCents: event.priceCents * tickets,
+        status: 'CONFIRMED'
+      });
 
-    return booking;
+      return booking;
+    } catch (error) {
+      await this.eventsRepository.returnSeats(eventId, tickets);
+      throw error;
+    }
   }
 
   /**

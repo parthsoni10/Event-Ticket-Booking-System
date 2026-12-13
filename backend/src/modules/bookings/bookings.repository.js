@@ -14,7 +14,20 @@ class BookingsRepository {
    * @returns {Promise<Object>} Created booking
    */
   async create(data) {
-    return this.db.booking.create({ data });
+    return this.db.booking.create({
+      data,
+      include: {
+        event: {
+          select: {
+            id: true,
+            name: true,
+            venue: true,
+            startsAt: true,
+            category: true
+          }
+        }
+      }
+    });
   }
 
   /**
@@ -84,17 +97,35 @@ class BookingsRepository {
    * @returns {Promise<Object|null>} Updated booking if successful, null if not
    */
   async cancelBooking(id, userId) {
-    return this.db.booking.update({
-      where: {
-        id,
-        userId,
-        status: 'CONFIRMED'
-      },
-      data: {
-        status: 'CANCELLED',
-        cancelledAt: new Date()
+    try {
+      return await this.db.booking.update({
+        where: {
+          id,
+          userId,
+          status: 'CONFIRMED'
+        },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date()
+        },
+        include: {
+          event: {
+            select: {
+              id: true,
+              name: true,
+              venue: true,
+              startsAt: true,
+              category: true
+            }
+          }
+        }
+      });
+    } catch (error) {
+      if (error.code === 'P2025') {
+        return null;
       }
-    });
+      throw error;
+    }
   }
 }
 

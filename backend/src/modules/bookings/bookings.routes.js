@@ -1,7 +1,7 @@
 const express = require('express');
 const validate = require('../../middleware/validate');
 const authenticate = require('../../middleware/authenticate');
-const { bookSchema, cancelBookingSchema, myBookingsSchema } = require('./bookings.schemas');
+const { cancelBookingSchema, myBookingsSchema } = require('./bookings.schemas');
 
 /**
  * Creates bookings routes
@@ -14,14 +14,11 @@ function createBookingsRoutes(bookingsController) {
   // All booking routes require authentication
   router.use(authenticate);
 
-  // Book tickets for an event
-  router.post('/events/:id/book', validate(bookSchema), bookingsController.bookTickets);
-
   // Get current user's bookings
-  router.get('/me', validate(myBookingsSchema), bookingsController.getMyBookings);
+  router.get('/me', validate(myBookingsSchema, 'query'), bookingsController.getMyBookings);
 
   // Cancel a booking
-  router.post('/bookings/:id/cancel', validate(cancelBookingSchema), bookingsController.cancelBooking);
+  router.post('/:id/cancel', validate(cancelBookingSchema, 'params'), bookingsController.cancelBooking);
 
   return router;
 }

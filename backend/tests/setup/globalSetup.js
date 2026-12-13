@@ -4,6 +4,7 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 module.exports = async function globalSetup() {
   console.log('Running global setup...');
@@ -18,7 +19,7 @@ module.exports = async function globalSetup() {
   // Run Prisma migrations on test database
   try {
     execSync('npx prisma migrate deploy', {
-      cwd: __dirname + '/../..',
+      cwd: path.join(__dirname, '../..'),
       env: {
         ...process.env,
         DATABASE_URL: process.env.TEST_DATABASE_URL

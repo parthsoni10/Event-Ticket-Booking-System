@@ -104,15 +104,22 @@ class EventsRepository {
    * @returns {Promise<Object|null>} Updated event if successful, null if not enough seats
    */
   async bookSeats(id, tickets) {
-    return this.db.event.update({
-      where: {
-        id,
-        seatsAvailable: { gte: tickets }
-      },
-      data: {
-        seatsAvailable: { decrement: tickets }
+    try {
+      return await this.db.event.update({
+        where: {
+          id,
+          seatsAvailable: { gte: tickets }
+        },
+        data: {
+          seatsAvailable: { decrement: tickets }
+        }
+      });
+    } catch (error) {
+      if (error.code === 'P2025') {
+        return null;
       }
-    });
+      throw error;
+    }
   }
 
   /**

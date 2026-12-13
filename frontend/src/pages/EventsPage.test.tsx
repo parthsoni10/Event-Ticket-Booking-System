@@ -35,7 +35,12 @@ const createWrapper = () => {
 
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter
+        future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true,
+        }}
+      >
         <AuthProvider>
           {children}
         </AuthProvider>
@@ -51,7 +56,16 @@ describe('EventsPage', () => {
       data: [],
       pagination: { page: 1, limit: 10, total: 0, totalPages: 0, hasNext: false, hasPrev: false },
     });
-    mockBookTickets.mockResolvedValue({});
+    mockBookTickets.mockResolvedValue({
+      id: 'booking-1',
+      userId: 'user-1',
+      eventId: '1',
+      tickets: 1,
+      ticketPriceCents: 9999,
+      totalPriceCents: 9999,
+      status: 'CONFIRMED',
+      bookedAt: '2025-01-01T00:00:00Z',
+    });
   });
 
   it('renders page title', async () => {
@@ -72,7 +86,7 @@ describe('EventsPage', () => {
         code: 'EVT001',
         name: 'Rock Concert',
         venue: 'Madison Square Garden',
-        category: 'CONCERT',
+        category: 'CONCERT' as const,
         startsAt: '2025-06-15T20:00:00Z',
         price: 99.99,
         seatsAvailable: 50,
@@ -89,9 +103,9 @@ describe('EventsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Rock Concert')).toBeInTheDocument();
-      expect(screen.getByText('Madison Square Garden')).toBeInTheDocument();
-      expect(screen.getByText('$99.99')).toBeInTheDocument();
     });
+    expect(screen.getByText('Madison Square Garden')).toBeInTheDocument();
+    expect(screen.getByText('$99.99')).toBeInTheDocument();
   });
 
   it('shows empty state when no events', async () => {
@@ -104,8 +118,8 @@ describe('EventsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('No events found')).toBeInTheDocument();
-      expect(screen.getByText('Try adjusting your search criteria')).toBeInTheDocument();
     });
+    expect(screen.getByText('Try adjusting your search criteria')).toBeInTheDocument();
   });
 
   it('searches by name', async () => {
@@ -116,10 +130,8 @@ describe('EventsPage', () => {
 
     render(<EventsPage />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      const searchInput = screen.getByPlaceholderText('Search events by name...');
-      fireEvent.change(searchInput, { target: { value: 'rock' } });
-    });
+    const searchInput = await screen.findByPlaceholderText('Search events by name...');
+    fireEvent.change(searchInput, { target: { value: 'rock' } });
 
     await waitFor(() => {
       expect(mockSearchEvents).toHaveBeenCalledWith(
@@ -136,10 +148,8 @@ describe('EventsPage', () => {
 
     render(<EventsPage />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      const categorySelect = screen.getByRole('combobox');
-      fireEvent.change(categorySelect, { target: { value: 'CONCERT' } });
-    });
+    const categorySelect = await screen.findByRole('combobox');
+    fireEvent.change(categorySelect, { target: { value: 'CONCERT' } });
 
     await waitFor(() => {
       expect(mockSearchEvents).toHaveBeenCalledWith(
@@ -164,12 +174,12 @@ describe('EventsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Hide Advanced Filters')).toBeInTheDocument();
-      expect(screen.getByLabelText('Venue')).toBeInTheDocument();
-      expect(screen.getByLabelText('Date From')).toBeInTheDocument();
-      expect(screen.getByLabelText('Date To')).toBeInTheDocument();
-      expect(screen.getByLabelText('Min Price ($)')).toBeInTheDocument();
-      expect(screen.getByLabelText('Max Price ($)')).toBeInTheDocument();
     });
+    expect(screen.getByLabelText('Venue')).toBeInTheDocument();
+    expect(screen.getByLabelText('Date From')).toBeInTheDocument();
+    expect(screen.getByLabelText('Date To')).toBeInTheDocument();
+    expect(screen.getByLabelText('Min Price ($)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Max Price ($)')).toBeInTheDocument();
   });
 
   it('shows clear filters button when filters active', async () => {
@@ -180,10 +190,8 @@ describe('EventsPage', () => {
 
     render(<EventsPage />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      const searchInput = screen.getByPlaceholderText('Search events by name...');
-      fireEvent.change(searchInput, { target: { value: 'test' } });
-    });
+    const searchInput = await screen.findByPlaceholderText('Search events by name...');
+    fireEvent.change(searchInput, { target: { value: 'test' } });
 
     await waitFor(() => {
       expect(screen.getByText('Clear All Filters')).toBeInTheDocument();

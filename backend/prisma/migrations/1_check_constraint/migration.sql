@@ -1,2 +1,0 @@
--- Check constraint already added in initial migration
--- This migration exists for historical tracking

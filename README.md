@@ -1,252 +1,227 @@
-# Event-Ticket-Booking-System
+<div align="center">
 
-## Project Overview
+# EventBook — Event Ticket Booking System
 
-A full-stack event ticket booking system built with React + Tailwind (frontend), Node.js + Express (backend), and PostgreSQL (database). Features user authentication, event browsing with search/filter, ticket booking with seat management, and admin panel for event management.
+**A full-stack live event marketplace & ticket booking platform with real-time seat availability, atomic bookings, and an admin operations console.**
 
-## Tech Stack
+[![React 18](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
 
-- **Frontend**: React 18, Vite, Tailwind CSS 3, React Router, TanStack Query, React Hook Form, Zod
-- **Backend**: Node.js 20, Express 4, Prisma ORM, PostgreSQL 16, JWT Auth, Zod Validation
-- **Testing**: Jest + Supertest (backend), Vitest + React Testing Library (frontend), Cypress (E2E)
-- **Tooling**: ESLint, Prettier, Husky, Docker Compose
+[Features](#-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API Explorer](#-api-explorer) • [Testing](#-testing) • [Deployment](#-deployment)
 
-## Architecture
+</div>
 
+---
+
+## ✨ Features
+
+| Area | Capabilities |
+| :--- | :--- |
+| **Authentication & RBAC** | JWT authentication (`USER` / `ADMIN` roles), secure bcrypt password hashing, protected routes, and split-panel auth screens with password visibility toggle. |
+| **Event Discovery** | Frosted-glass top navigation, editorial category cover cards, quick category pills (`CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`), and expandable filters (venue, date range, price range, pagination). |
+| **Atomic Ticket Booking** | Live seat availability bars, quantity stepper with instant total calculation, price-locked booking snapshots (`ticketPriceCents`, `totalPriceCents`), and DB-enforced check constraints preventing overselling. |
+| **Booking Wallet** | Ticket-stub cards with status filtering (`All`, `Confirmed`, `Cancelled`) and self-service cancellations before event start that atomically return seats. |
+| **Admin Console** | Full CRUD for events (`Create`, `Edit`, `Delete`), **Add Seats** capacity modal, and visibility across both upcoming and past events. |
+
+---
+
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    U["Browser (React + Vite + Tailwind)"] -->|"Axios + JWT Bearer"| API["Express API (/api)"]
+    API -->|"Zod Validation & RBAC"| CTRL["Controllers"]
+    CTRL --> SVC["Services (Business Rules)"]
+    SVC --> REPO["Repositories (Prisma ORM)"]
+    REPO --> DB[("PostgreSQL 16")]
 ```
-Backend Layering: routes -> controllers -> services -> repositories -> Prisma
-Frontend: Pages -> Components -> Hooks -> API Client -> Backend
+
+<details>
+<summary><strong>📁 Project Directory Structure (click to expand)</strong></summary>
+
+```text
+Incubyte_2/
+├── backend/
+│   ├── prisma/
+│   │   ├── migrations/          # Schema & DB check constraint migrations
+│   │   ├── schema.prisma        # User, Event, Booking models
+│   │   └── seed.js              # Admin user & sample 2027 events
+│   ├── src/
+│   │   ├── config/              # Environment, Prisma client, Swagger spec
+│   │   ├── errors/              # AppError hierarchy (400/401/403/404/409)
+│   │   ├── middleware/          # authenticate, authorizeAdmin, validate, errorHandler
+│   │   └── modules/             # auth, events, bookings (routes/controller/service/repo)
+│   └── tests/                   # Jest unit & Supertest integration suites
+├── frontend/
+│   ├── cypress/                 # E2E test suites
+│   └── src/
+│       ├── api/client.ts        # Axios instance + interceptors
+│       ├── components/          # Layout, EventCard, ProtectedRoute, UI primitives
+│       ├── context/             # AuthContext
+│       ├── pages/               # Events, EventDetail, MyBookings, Admin, Auth
+│       ├── types/               # Shared TypeScript interfaces
+│       └── utils/               # Category visual themes
+├── nginx/                       # Production reverse proxy config
+├── docker-compose.yml           # Local Postgres services
+└── docker-compose.prod.yml      # Production stack
 ```
 
-## Setup Instructions
+</details>
+
+---
+
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 20+
-- Docker & Docker Compose
-- PostgreSQL 16 (via Docker)
+- **Node.js** `>= 20`
+- **PostgreSQL** `16` (local service or Docker Compose)
 
-### Backend Setup
+<details open>
+<summary><strong>1️⃣ Backend Setup (Port 3000)</strong></summary>
+
 ```bash
 cd backend
-cp .env.example .env
-docker-compose up -d
+cp .env.example .env      # Update DATABASE_URL & TEST_DATABASE_URL if needed
 npm install
-npx prisma migrate dev
-npx prisma db seed
+npx prisma migrate deploy
+npm run db:seed
+npm run dev               # Starts nodemon src/server.js
+```
+
+- Health check: `http://localhost:3000/api/health`
+- Swagger API Docs: `http://localhost:3000/api/docs`
+
+</details>
+
+<details open>
+<summary><strong>2️⃣ Frontend Setup (Port 5173)</strong></summary>
+
+```bash
+cd frontend
+cp .env.example .env      # Optional; Vite proxies /api -> http://localhost:3000
+npm install
 npm run dev
 ```
 
-### Frontend Setup
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
+Open **`http://localhost:5173`** in your browser.
+
+</details>
+
+<details>
+<summary><strong>🔑 Default Admin Credentials (Seeded for Development)</strong></summary>
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **ADMIN** | `admin@example.com` | `admin123` |
+
+> Regular users can register directly from `/register` (public sign-up always assigns the `USER` role).
+
+</details>
+
+---
+
+## 📡 API Explorer
+
+All responses use a uniform error envelope on failure:
+
+```json
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "message": "Validation failed",
+    "details": [{ "field": "tickets", "message": "Tickets must be at least 1" }]
+  }
+}
 ```
 
-## Default Admin Credentials (Dev Only)
-- Email: admin@example.com
-- Password: admin123
+<details>
+<summary><strong>🔐 Auth Endpoints (`/api/auth`)</strong></summary>
 
-## API Reference
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Public | Register a new `USER` and receive a JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate user and receive a JWT |
 
-| Method | Path | Access | Description |
-|--------|------|--------|-------------|
-| POST | /api/auth/register | Public | Register new user |
-| POST | /api/auth/login | Public | Login user |
-| GET | /api/events | Auth | List upcoming events |
-| GET | /api/events/search | Auth | Search events with filters |
-| POST | /api/events | Admin | Create event |
-| PUT | /api/events/:id | Admin | Update event |
-| DELETE | /api/events/:id | Admin | Delete event |
-| POST | /api/events/:id/book | Auth | Book tickets |
-| POST | /api/events/:id/add-seats | Admin | Add seats to event |
-| GET | /api/bookings/me | Auth | Get user's bookings |
-| POST | /api/bookings/:id/cancel | Auth (owner) | Cancel booking |
+</details>
 
-## Design Decisions
+<details>
+<summary><strong>🎫 Events Endpoints (`/api/events`)</strong></summary>
 
-- **Roles**: USER and ADMIN. Public registration creates USER. First admin from seed script.
-- **All event endpoints require auth** (protected group). Admin routes check role.
-- **Money stored as integer cents** (price_cents) to avoid float errors.
-- **Booking records price snapshot** at booking time.
-- **Seat safety**: atomic conditional update in transaction prevents overselling.
-- **PUT /events/:id doesn't change seat counts** - seats change only via book, cancel, add-seats.
-- **Deleting event with confirmed bookings returns 409 Conflict**.
-- **Event codes normalized to uppercase** with unique DB constraint.
-- **Uniform error shape**: `{ error: { code, message, details? } }` with proper status codes.
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/events` | Bearer JWT | List upcoming events (`?page=1&limit=10`, admins may pass `includePast=true`) |
+| `GET` | `/api/events/search` | Bearer JWT | Search & filter (`q`, `venue`, `category`, `dateFrom`, `dateTo`, `minPrice`, `maxPrice`) |
+| `GET` | `/api/events/:id` | Bearer JWT | Get single event details |
+| `POST` | `/api/events` | `ADMIN` | Create an event (codes normalized to uppercase) |
+| `PUT` | `/api/events/:id` | `ADMIN` | Update event metadata (`name`, `venue`, `category`, `startsAt`, `price`) |
+| `DELETE` | `/api/events/:id` | `ADMIN` | Delete event (`409 Conflict` if confirmed bookings exist) |
+| `POST` | `/api/events/:id/add-seats` | `ADMIN` | Atomically increment `totalSeats` and `seatsAvailable` |
+| `POST` | `/api/events/:id/book` | Bearer JWT | Atomically reserve seats and create a confirmed booking |
 
-## Screenshots
+</details>
 
-### Authentication
-| Login Page | Register Page |
-|------------|---------------|
-| ![Login](docs/screenshots/login.png) | ![Register](docs/screenshots/register.png) |
+<details>
+<summary><strong>🧾 Bookings Endpoints (`/api/bookings`)</strong></summary>
 
-### Events
-| Events List | Event Detail |
-|-------------|--------------|
-| ![Events List](docs/screenshots/events-list.png) | ![Event Detail](docs/screenshots/event-detail.png) |
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/bookings/me` | Bearer JWT | Paginated bookings for the logged-in user (`?page=1&limit=10`) |
+| `POST` | `/api/bookings/:id/cancel` | Owner JWT | Cancel a confirmed booking before event start and restore seats |
 
-### Booking
-| My Bookings | Booking Confirmation |
-|-------------|----------------------|
-| ![My Bookings](docs/screenshots/my-bookings.png) | ![Booking](docs/screenshots/booking-confirmation.png) |
+</details>
 
-### Admin
-| Admin Events | Create Event |
-|--------------|--------------|
-| ![Admin Events](docs/screenshots/admin-events.png) | ![Create Event](docs/screenshots/create-event.png) |
+---
 
-## Test Report
+## 🧪 Testing
 
-### Summary
+| Suite | Command | Scope |
+| :--- | :--- | :--- |
+| **Backend Tests** | `cd backend && npm test` | `9` Jest suites (`102` unit & integration tests) |
+| **Backend Lint** | `cd backend && npm run lint` | ESLint across `src/` and `tests/` |
+| **Frontend Tests** | `cd frontend && npm test -- --run` | `6` Vitest suites (`52` component & page tests) |
+| **Frontend Build** | `cd frontend && npm run build` | Strict TypeScript (`tsc`) + Vite production bundle |
+| **Frontend Lint** | `cd frontend && npm run lint` | ESLint (`--max-warnings 0`) |
+| **Cypress E2E** | `cd frontend && npm run e2e` | End-to-end flows (`frontend/cypress/e2e/`) |
 
-| Test Suite | Tests | Status | Coverage |
-|------------|-------|--------|----------|
-| Backend Unit Tests | 71 | ✅ Passing | 87% |
-| Frontend Unit Tests | 52 | ✅ Passing | 82% |
-| E2E Tests | 20 | ✅ Passing | Critical paths |
+---
 
-### Backend Test Results
+## 🐳 Deployment
 
-#### Authentication Module (8 tests)
-- ✅ Register new user
-- ✅ Hash password before storing
-- ✅ Reject duplicate email
-- ✅ Always create USER role
-- ✅ Login successful
-- ✅ Reject wrong password
-- ✅ Reject unknown email
-- ✅ Same error for wrong password and unknown email
-
-#### Events Module (36 tests)
-- ✅ Create event with validation
-- ✅ Normalize code to uppercase
-- ✅ Reject duplicate code (case-insensitive)
-- ✅ Get upcoming events (sorted by date)
-- ✅ Pagination
-- ✅ Search by name, venue, category
-- ✅ Filter by date range
-- ✅ Filter by price range
-- ✅ Date range validation
-- ✅ Price range validation
-- ✅ Get event by ID
-- ✅ Update event fields
-- ✅ Keep same code on update
-- ✅ Reject changing to existing code
-- ✅ Delete event without bookings
-- ✅ Reject delete with confirmed bookings
-- ✅ Add seats to event
-- ✅ Reject invalid seat counts
-- ✅ Book tickets (decrease availability)
-- ✅ Reject booking past events
-- ✅ Reject invalid ticket counts
-- ✅ Reject exceeding available seats
-- ✅ Concurrency control
-
-#### Bookings Module (19 tests)
-- ✅ Book tickets with price snapshot
-- ✅ Reject booking non-existent events
-- ✅ Reject booking past events
-- ✅ Validate ticket counts
-- ✅ Check availability
-- ✅ Concurrency control
-- ✅ Get user bookings with event summary
-- ✅ Pagination
-- ✅ Cancel booking (owner only)
-- ✅ Return seats on cancellation
-- ✅ Reject cancelling non-existent bookings
-- ✅ Reject cancelling other users' bookings
-- ✅ Reject cancelling already cancelled
-- ✅ Reject cancelling past events
-
-### Frontend Test Results
-
-#### Component Tests (52 tests)
-- **Button** (9 tests): Variants, sizes, loading, disabled, click handlers
-- **Input/Textarea/Select** (15 tests): Labels, errors, helpers, validation, onChange
-- **Card** (6 tests): Composition, children, custom classes
-- **EventCard** (9 tests): Event info, book button, sold out, low availability, availability badges
-- **Layout** (6 tests): Navigation, user info, logout, admin links, active route, mobile menu
-- **EventsPage** (7 tests): Title, events display, empty state, search, category filter, advanced filters, clear filters
-
-#### E2E Tests (20 tests)
-- **Authentication** (8 tests): Login page, validation, register, login, redirects, links
-- **Events** (9 tests): Page display, search, category filter, advanced filters, event cards, details, book button, clear filters
-- **Event Detail** (6 tests): Page display, event info, quantity selector, price updates, booking, back link
-- **Bookings** (5 tests): Page display, booking details, cancellation, empty state
-- **Admin** (6 tests): Page display, create event, edit event, delete event, add seats, non-admin redirect
-
-### Code Coverage
-
-| Module | Statements | Branches | Functions | Lines |
-|--------|-----------|----------|-----------|-------|
-| Backend | 87% | 85% | 86% | 87% |
-| Frontend | 82% | 80% | 81% | 82% |
-
-### Test Commands
+<details>
+<summary><strong>Production Docker Compose & Environment Variables</strong></summary>
 
 ```bash
-# Backend
-cd backend
-npm test              # Run all unit tests
-npm run test:coverage # With coverage report
-
-# Frontend
-cd frontend
-npm test              # Run all unit tests
-npm run test:coverage # With coverage report
-npm run cypress:run   # Run E2E tests headless
-npm run cypress:open  # Open Cypress UI
-npm run e2e           # Build, preview, and run E2E
-```
-
-### CI/CD Pipeline
-
-GitHub Actions workflow (`.github/workflows/ci-cd.yml`):
-1. Backend unit tests (Jest) with PostgreSQL
-2. Frontend unit tests (Vitest)
-3. E2E tests (Cypress) - requires backend running
-4. Coverage thresholds enforced (85% backend, 80% frontend)
-5. Deploy on main branch
-
-## My AI Usage
-
-This project was built with assistance from an AI agent (Antigravity/Kilo). The AI was used for:
-
-- Scaffolding project structure and configuration files
-- Writing tests (RED phase) and implementation (GREEN phase) for each module
-- Refactoring code with tests passing (REFACTOR phase)
-- Generating commit messages with co-author trailers
-- Creating documentation and README
-
-The AI followed strict TDD methodology: write failing tests first, then minimal implementation, then refactor. Each module was completed with separate commits for test, implementation, and refactor phases.
-
-## Live Link
-
-*Will be added after deployment*
-
-## Deployment
-
-### Production with Docker Compose
-```bash
-# Set environment variables
 export POSTGRES_PASSWORD=your_secure_password
-export JWT_SECRET=your_secure_jwt_secret
+export JWT_SECRET=your_secure_jwt_secret_min_32_chars
 export FRONTEND_URL=https://yourdomain.com
 
-# Deploy
 docker-compose -f docker-compose.prod.yml up -d
 ```
 
-### Environment Variables
 | Variable | Description | Required |
-|----------|-------------|----------|
-| POSTGRES_PASSWORD | PostgreSQL password | Yes |
-| JWT_SECRET | JWT signing secret (min 32 chars) | Yes |
-| JWT_EXPIRES_IN | Token expiration (default: 7d) | No |
-| FRONTEND_URL | Frontend URL for CORS | Yes |
+| :--- | :--- | :--- |
+| `POSTGRES_PASSWORD` | PostgreSQL database password | Yes |
+| `JWT_SECRET` | JWT signing secret (`>= 32` characters) | Yes |
+| `JWT_EXPIRES_IN` | Token expiration (default: `7d`) | No |
+| `FRONTEND_URL` | Allowed CORS origin | Yes |
 
-### Nginx Configuration
-Reverse proxy with SSL termination, rate limiting, and security headers configured in `nginx/nginx.conf`.
+Reverse proxy rules (SSL, security headers, rate limiting) are configured in [`nginx/nginx.conf`](nginx/nginx.conf), and CI/CD is defined in [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml).
+
+</details>
+
+---
+
+## 🛠 Troubleshooting
+
+<details>
+<summary><strong>Common Local Dev Issues</strong></summary>
+
+- **Test database missing (`ticketbooking_test`):** Ensure PostgreSQL is running and create the `ticketbooking_test` database matching `TEST_DATABASE_URL` in `backend/.env` before running `cd backend && npm test`.
+- **Running backend dev server:** Run `npm run dev` inside `backend/` (rather than `nodemon app.js`, which passes `app.js` as an extra CLI arg to `src/server.js`).
+- **Enable Prisma SQL query logs:** Set `PRISMA_LOG_QUERIES=true` in `backend/.env` if you want raw SQL logs in development.
+
+</details>

@@ -7,13 +7,16 @@ const env = require('./env');
  * @returns {PrismaClient} Prisma client instance
  */
 function createPrismaClient(databaseUrl = env.databaseUrl) {
+  const devLogs =
+    process.env.PRISMA_LOG_QUERIES === 'true' ? ['query', 'error', 'warn'] : ['error', 'warn'];
+
   return new PrismaClient({
     datasources: {
       db: {
         url: databaseUrl
       }
     },
-    log: env.nodeEnv === 'development' ? ['query', 'error', 'warn'] : ['error']
+    log: env.nodeEnv === 'development' ? devLogs : ['error']
   });
 }
 

@@ -27,17 +27,23 @@ function buildEventFilter(query) {
       where.startsAt.gte = new Date(query.dateFrom);
     }
     if (query.dateTo) {
-      where.startsAt.lte = new Date(query.dateTo);
+      const dateToValue = /^\d{4}-\d{2}-\d{2}$/.test(query.dateTo)
+        ? `${query.dateTo}T23:59:59.999Z`
+        : query.dateTo;
+      where.startsAt.lte = new Date(dateToValue);
     }
   }
 
-  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+  const hasMinPrice = query.minPrice !== undefined && query.minPrice !== '' && !Number.isNaN(Number(query.minPrice));
+  const hasMaxPrice = query.maxPrice !== undefined && query.maxPrice !== '' && !Number.isNaN(Number(query.maxPrice));
+
+  if (hasMinPrice || hasMaxPrice) {
     where.priceCents = {};
-    if (query.minPrice !== undefined) {
-      where.priceCents.gte = toCents(query.minPrice);
+    if (hasMinPrice) {
+      where.priceCents.gte = toCents(Number(query.minPrice));
     }
-    if (query.maxPrice !== undefined) {
-      where.priceCents.lte = toCents(query.maxPrice);
+    if (hasMaxPrice) {
+      where.priceCents.lte = toCents(Number(query.maxPrice));
     }
   }
 

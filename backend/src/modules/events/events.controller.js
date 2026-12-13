@@ -19,12 +19,19 @@ class EventsController {
   });
 
   /**
-   * Get upcoming events
+   * Get upcoming events (or all events when includePast=true)
    */
   getUpcomingEvents = asyncHandler(async (req, res) => {
-    const { page = 1, limit = 10 } = req.query;
-    const result = await this.eventsService.getUpcomingEvents({ page: parseInt(page), limit: parseInt(limit) });
-    res.json(toPaginatedResponse(result, parseInt(page), parseInt(limit)));
+    const { page = 1, limit = 10, includePast = false } = req.query;
+    const parsedPage = parseInt(page, 10) || 1;
+    const parsedLimit = parseInt(limit, 10) || 10;
+    const allowPast = (includePast === true || includePast === 'true') && req.user?.role === 'ADMIN';
+    const result = await this.eventsService.getUpcomingEvents({
+      page: parsedPage,
+      limit: parsedLimit,
+      includePast: allowPast
+    });
+    res.json(toPaginatedResponse(result, parsedPage, parsedLimit));
   });
 
   /**
@@ -32,14 +39,21 @@ class EventsController {
    */
   searchEvents = asyncHandler(async (req, res) => {
     const query = { ...req.query };
-    // Convert numeric query params
-    if (query.minPrice) query.minPrice = parseFloat(query.minPrice);
-    if (query.maxPrice) query.maxPrice = parseFloat(query.maxPrice);
-    if (query.page) query.page = parseInt(query.page);
-    if (query.limit) query.limit = parseInt(query.limit);
-    
+    const cleanNumeric = (val, parser) => (val !== undefined && val !== '' ? parser(val) : undefined);
+
+    query.minPrice = cleanNumeric(query.minPrice, parseFloat);
+    query.maxPrice = cleanNumeric(query.maxPrice, parseFloat);
+    query.page = cleanNumeric(query.page, (v) => parseInt(v, 10)) || 1;
+    query.limit = cleanNumeric(query.limit, (v) => parseInt(v, 10)) || 10;
+
+    if (!query.q) delete query.q;
+    if (!query.venue) delete query.venue;
+    if (!query.category) delete query.category;
+    if (!query.dateFrom) delete query.dateFrom;
+    if (!query.dateTo) delete query.dateTo;
+
     const result = await this.eventsService.searchEvents(query);
-    res.json(toPaginatedResponse(result, query.page || 1, query.limit || 10));
+    res.json(toPaginatedResponse(result, query.page, query.limit));
   });
 
   /**

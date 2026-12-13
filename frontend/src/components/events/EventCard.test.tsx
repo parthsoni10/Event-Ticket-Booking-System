@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { EventCard } from '@/components/events/EventCard';
 
@@ -7,7 +7,7 @@ const mockEvent = {
   code: 'EVT001',
   name: 'Rock Concert',
   venue: 'Madison Square Garden',
-  category: 'CONCERT',
+  category: 'CONCERT' as const,
   startsAt: '2025-06-15T20:00:00Z',
   price: 99.99,
   seatsAvailable: 50,
